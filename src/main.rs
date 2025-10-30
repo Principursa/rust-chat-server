@@ -1,49 +1,27 @@
-use tokio::net::{TcpListener, TcpStream};
-use tokio::runtime::Runtime;
-use tokio::task::spawn_blocking;
-use tokio::task::spawn;
-
+use futures::{SinkExt, StreamExt};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::TcpListener,
+};
+use tokio_util::codec::{FramedRead, FramedWrite, LinesCodec};
 
 #[tokio::main]
-async fn main() {
-    let body = async {};
-/*    let handle = tokio::spawn(async {
-        "return value"
-    });*/
-    //let run = Runtime::new().unwrap();
-    //run.block_on(say_world());
-    //
-    let world = say_world();
-    spawn_blocking(|| {
-        println!("Now running on a worker thread");
-    });
-    spawn(say_world()).await;
-    tokio::join!();
-    //let handle = run.spawn(say_world());
-    //let res = handle.is_finished();
-    //println!("{:?}", res);
-
-    //let out = handle.await.unwrap();
-    //println!("Got {}", out);
-
- /*   let listener = TcpListener::bind("127.0.0.1:6500").await.unwrap();
-
+async fn main() -> anyhow::Result<()> {
+    let server = TcpListener::bind("127.0.0.1:42069").await?;
     loop {
-        let (socket, _) = listener.accept().await.unwrap();
-        tokio::spawn(async move {
+        let (mut tcp, _) = server.accept().await?;
+        let mut buffer = [0u8; 16];
+        loop {
+            let n = tcp.read(&mut buffer).await?;
+            if n == 0 {
+                break;
+            }
+            let mut line = String::from_utf8(buffer[..n].to_vec())?;
+            line.pop();
+            line.pop();
 
-            process(socket).await;
-
-        });
-
-    }*/
-}
-
-//async fn process(socket: TcpStream) {
-//    let mut connection = 
-
-//}
-//
-async fn say_world() {
-    println!("world");
+            line.push_str("lol");
+            let _ = tcp.write(line.as_bytes()).await?;
+        }
+    }
 }
